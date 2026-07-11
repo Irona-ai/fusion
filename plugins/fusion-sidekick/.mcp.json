@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "fusion-sidekick": {
+      "command": "python3",
+      "args": [
+        "./mcp/fusion_sidekick_server.py"
+      ]
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "fusion-sidekick",
+  "version": "0.1.0",
+  "description": "Harness-agnostic Fusion sidekick workflow for delegating bounded coding investigation and optional panel synthesis.",
+  "author": {
+    "name": "Fusion Sidekick contributors"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Fusion Sidekick",
+    "shortDescription": "Run main plus sidekick coding workflows.",
+    "longDescription": "Fusion Sidekick packages a Devin-style main plus sidekick protocol, an optional OpenFusion/OpenRouter consultation tool, and evaluation guidance for coding-agent harnesses.",
+    "developerName": "Fusion Sidekick contributors",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Tools"
+    ],
+    "defaultPrompt": [
+      "Use Fusion Sidekick on this coding task.",
+      "Split this repo investigation into sidekick work.",
+      "Plan a DevEval 10-task Fusion comparison."
+    ]
+  },
+  "mcpServers": "./.mcp.json"
+}

@@ -1,0 +1,11 @@
+{
+  "name": "fusion-sidekick",
+  "description": "Harness-agnostic Fusion sidekick workflow for delegating bounded coding investigation and optional panel synthesis.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Fusion Sidekick contributors"
+  },
+  "skills": "./skills/",
+  "agents": "./agents/",
+  "mcpServers": "./.mcp.json"
+}

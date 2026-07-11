@@ -1,0 +1,4 @@
+interface:
+  display_name: "Fusion Sidekick"
+  short_description: "Run main plus sidekick Fusion workflows"
+  default_prompt: "Use $fusion-sidekick to split this coding task into bounded sidekick work and a main-agent review."
