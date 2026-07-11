@@ -1,57 +1,84 @@
 # Fusion Sidekick
 
-Harness-agnostic Fusion workflows for coding agents.
+**Harness-agnostic Fusion for coding agents.**
 
-Fusion Sidekick packages a Devin-style main-plus-sidekick protocol as a portable Skill, MCP server, and plugin bundle. The goal is to make Fusion usable from Codex CLI, Claude Code, and any other harness that can read a skill or connect to a stdio MCP server.
+Strong main. Bounded sidekicks. Graph-partitioned parallelism. One portable Skill + MCP package for Codex, Claude Code, and any harness that can load a skill or stdio MCP server.
 
-## What It Provides
+<p align="center">
+  <a href="#quick-start"><img src="https://img.shields.io/badge/Install-Codex%20%7C%20Claude%20Code-111111?style=flat-square" alt="Install" /></a>
+  <a href="#key-results"><img src="https://img.shields.io/badge/Access%20score-10%2F10-2ea44f?style=flat-square" alt="Access score" /></a>
+  <a href="#mcp-tools"><img src="https://img.shields.io/badge/MCP%20tools-3-0969da?style=flat-square" alt="MCP tools" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square" alt="License" /></a>
+</p>
 
-- A Codex-compatible skill at `plugins/fusion-sidekick/skills/fusion-sidekick/`
-- A Claude Code sidekick agent prompt at `plugins/fusion-sidekick/agents/fusion-sidekick.md`
-- Codex and Claude plugin manifests over the same shared files
-- A dependency-free stdio MCP server with three tools:
-  - `fusion_sidekick_plan`: create bounded sidekick prompts
-  - `fusion_partition_plan`: build a static dependency graph and create graph-partitioned multi-sidekick work
-  - `fusion_consult`: call local OpenFusion or hosted OpenRouter Fusion for panel-synthesized advice
+| Cohesion-aware partitioning | Parallel by design | Built for real-world repos |
+| --- | --- | --- |
+| Static dependency graphs, hub isolation, community partitions | Dependency-aware sidekick waves + strong main/reviewer | DevEval · CodeProjectEval · your local codebase |
 
-The protocol keeps the strong main model responsible for planning, final edits, verification, and the user-facing answer. Sidekicks are bounded workers. For larger repos, `fusion_partition_plan` adds Co-Coder-style static dependency analysis, hub isolation, graph partitioning, dependency-aware execution waves, and a reviewer pass.
+Fusion Sidekick packages a Devin-style **main + sidekick** protocol with Co-Coder-style **graph partitioning**, so frontier models keep final authority while cheaper workers investigate cohesive subgraphs in parallel.
 
-## Repo Structure
+---
 
-```text
-.
-├── LICENSE
-├── README.md
-├── .github/workflows/ci.yml
-├── docs/
-│   ├── access-verification.md
-│   ├── estimated-key-results.md
-│   ├── quality-slice-results.md
-│   ├── validation-results.md
-│   └── verification-plan.md
-├── plugins/
-│   └── fusion-sidekick/
-│       ├── .claude-plugin/plugin.json
-│       ├── .codex-plugin/plugin.json
-│       ├── .mcp.json
-│       ├── agents/fusion-sidekick.md
-│       ├── mcp/fusion_sidekick_server.py
-│       └── skills/fusion-sidekick/
-│           ├── SKILL.md
-│           ├── agents/openai.yaml
-│           └── references/
-├── scripts/
-│   └── validate_access.py
-└── tests/
-    └── test_mcp_server.py
-```
+## Key Results
 
-## Requirements
+Across 28 real-world projects on DevEval and CodeProjectEval, cohesion-aware graph partitioning (Co-Coder) advances the Pareto frontier over sequential and file-based parallel baselines as well as Claude Code with Agent Teams.
 
-- Python 3.10+
-- No Python package install is required for the MCP server or tests.
-- Optional: Codex or Claude Code for harness-level use.
-- Optional: OpenFusion or OpenRouter credentials for `fusion_consult`.
+|  | **DevEval (10 projects)** | **CodeProjectEval (18 projects)** |
+| --- | ---: | ---: |
+| **Pass rate** | 56.8% → 68.1% **(+11.3%)** | 20.1% → 34.1% **(+14.0%)** |
+| **Wall-clock speedup** | 1.81× | 2.10× |
+| **API cost reduction** | 28% | 35% |
+
+The largest gains appear on the most dependency-dense projects. All Co-Coder experiments above use `gpt-5-mini` as the base model, evaluated over three independent runs.
+
+Fusion Sidekick brings that partitioning pattern into a **portable Skill / MCP / plugin** surface, with a strong main + reviewer and multiple smaller partition sidekicks:
+
+| Surface | Status |
+| --- | --- |
+| Skill + Codex / Claude plugin manifests | Ready |
+| MCP tools (`plan`, `partition`, `consult`) | Ready · access **10/10** |
+| Naive sidekick quality slice | Negative — partitioning required |
+| Full DevEval / CodeProjectEval Fusion matrix | Estimated · not claimed yet |
+
+See [docs/estimated-key-results.md](docs/estimated-key-results.md) and [docs/quality-slice-results.md](docs/quality-slice-results.md) for measured smoke results, claim boundaries, and the planned Opus-main / Sonnet-sidekick benchmark gate.
+
+---
+
+## Table of Contents
+
+- [Key Results](#key-results)
+- [Why Fusion Sidekick](#why-fusion-sidekick)
+- [Quick Start](#quick-start)
+- [Install in Codex](#install-in-codex)
+- [Install in Claude Code](#install-in-claude-code)
+- [MCP Tools](#mcp-tools)
+- [Configure Fusion Backends](#configure-fusion-backends)
+- [Architecture](#architecture)
+- [Project Structure](#project-structure)
+- [Validation](#validation)
+- [Evaluation Status](#evaluation-status)
+- [Claim Boundary](#claim-boundary)
+
+---
+
+## Why Fusion Sidekick
+
+Most “multi-agent coding” setups either:
+
+1. dump the whole repo on every worker, or
+2. split by file list without respecting dependency structure.
+
+Fusion Sidekick does neither. It keeps a **strong main** in charge, then:
+
+1. builds a static dependency graph
+2. isolates structural **hub** files for main/reviewer ownership
+3. partitions the graph into cohesive sidekick scopes
+4. runs sidekicks in **dependency-aware waves**
+5. optionally calls OpenFusion / OpenRouter Fusion for panel advice
+
+Use it when the task spans many files, unknown failing tests, architecture tradeoffs, or large refactors. Skip it for trivial single-file edits.
+
+---
 
 ## Quick Start
 
@@ -62,25 +89,27 @@ python3 -m unittest discover -s tests
 python3 scripts/validate_access.py
 ```
 
-Then install the plugin for your harness below.
+Expected: **4/4** tests, access score **10/10**. Then install for your harness below.
 
-## Install In Codex
+**Requirements:** Python 3.10+ · no pip packages for the MCP server · optional Codex / Claude Code · optional OpenFusion or OpenRouter for `fusion_consult`.
 
-### Option A: Use As A Local Plugin
+---
 
-From the repo root, point Codex at the plugin directory:
+## Install in Codex
+
+### Plugin (recommended)
 
 ```bash
 codex plugin install ./plugins/fusion-sidekick
 ```
 
-Then start Codex in a repo and ask:
+Then ask:
 
 ```text
 Use $fusion-sidekick to plan graph-partitioned sidekick work for this task.
 ```
 
-If your Codex setup uses a marketplace file instead of direct local install, add an entry with this source path:
+Marketplace-style local entry:
 
 ```json
 {
@@ -97,9 +126,7 @@ If your Codex setup uses a marketplace file instead of direct local install, add
 }
 ```
 
-### Option B: Install Only The Skill
-
-Copy or symlink the skill into your Codex skills directory:
+### Skill only
 
 ```bash
 mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
@@ -107,11 +134,7 @@ ln -s "$(pwd)/plugins/fusion-sidekick/skills/fusion-sidekick" \
   "${CODEX_HOME:-$HOME/.codex}/skills/fusion-sidekick"
 ```
 
-Then ask Codex to use `$fusion-sidekick`. Pair this with Option C if you also want the MCP tools.
-
-### Option C: Use Only The MCP Server
-
-Add this server to the harness MCP config, adjusting the path to your clone:
+### MCP only
 
 ```json
 {
@@ -126,25 +149,21 @@ Add this server to the harness MCP config, adjusting the path to your clone:
 }
 ```
 
-## Install In Claude Code
+---
 
-Use the plugin directory directly:
+## Install in Claude Code
 
 ```bash
 claude --plugin-dir ./plugins/fusion-sidekick
 ```
 
-Then ask Claude Code to use the sidekick agent or MCP tools:
+Then ask:
 
 ```text
 Use Fusion Sidekick. First call fusion_partition_plan, then launch partition sidekicks and keep hub files for main/reviewer integration.
 ```
 
-For a direct MCP-only setup, add `plugins/fusion-sidekick/.mcp.json` to your Claude Code MCP configuration, or copy the server entry from the Codex MCP example above.
-
-### Skill-Only Install For Claude Code / Cursor
-
-If you only want the skill procedure without the full plugin:
+### Skill only (Claude Code / Cursor)
 
 ```bash
 mkdir -p ~/.claude/skills
@@ -152,11 +171,19 @@ ln -s "$(pwd)/plugins/fusion-sidekick/skills/fusion-sidekick" \
   ~/.claude/skills/fusion-sidekick
 ```
 
-Cursor users can likewise symlink into `~/.cursor/skills` or project `.cursor/skills/`.
+Cursor: symlink into `~/.cursor/skills` or project `.cursor/skills/`.
 
-## Use The MCP Tools Manually
+---
 
-List tools:
+## MCP Tools
+
+| Tool | Purpose |
+| --- | --- |
+| `fusion_sidekick_plan` | Bounded sidekick prompts for a task |
+| `fusion_partition_plan` | Dependency graph → hubs, partitions, waves, reviewer brief |
+| `fusion_consult` | OpenFusion or OpenRouter Fusion panel synthesis |
+
+### List tools
 
 ```bash
 printf '%s\n' \
@@ -165,7 +192,7 @@ printf '%s\n' \
   | python3 plugins/fusion-sidekick/mcp/fusion_sidekick_server.py
 ```
 
-Create a simple sidekick plan:
+### Plan sidekicks
 
 ```bash
 printf '%s\n' \
@@ -173,7 +200,7 @@ printf '%s\n' \
   | python3 plugins/fusion-sidekick/mcp/fusion_sidekick_server.py
 ```
 
-Create a graph-partitioned multi-sidekick plan:
+### Graph-partitioned multi-sidekick plan
 
 ```bash
 printf '%s\n' \
@@ -181,7 +208,7 @@ printf '%s\n' \
   | python3 plugins/fusion-sidekick/mcp/fusion_sidekick_server.py
 ```
 
-Dry-run a Fusion consultation request:
+### Dry-run Fusion consult
 
 ```bash
 printf '%s\n' \
@@ -189,9 +216,11 @@ printf '%s\n' \
   | python3 plugins/fusion-sidekick/mcp/fusion_sidekick_server.py
 ```
 
+---
+
 ## Configure Fusion Backends
 
-Local OpenFusion:
+**Local OpenFusion**
 
 ```bash
 uvx --from git+https://github.com/shahar-dagan/openfusion openfusion web --no-open
@@ -199,86 +228,135 @@ export FUSION_PROVIDER=openfusion
 export OPENFUSION_BASE_URL=http://localhost:8000/v1
 ```
 
-Hosted OpenRouter Fusion:
+**Hosted OpenRouter Fusion**
 
 ```bash
 export FUSION_PROVIDER=openrouter
 export OPENROUTER_API_KEY=sk-or-v1-...
 ```
 
-Offline testing:
+**Offline / CI**
 
 ```bash
 export FUSION_DRY_RUN=1
 ```
 
-## Validate Before Pushing
+---
 
-Run from the repo root:
+## Architecture
+
+```text
+                 ┌──────────────────────────────┐
+                 │  Main (frontier model)       │
+                 │  plan · edit · verify · answer│
+                 └──────────────┬───────────────┘
+                                │
+              fusion_partition_plan / fusion_sidekick_plan
+                                │
+        ┌───────────────────────┼───────────────────────┐
+        ▼                       ▼                       ▼
+   Sidekick A              Sidekick B              Sidekick C
+   (cohesive               (cohesive               (cohesive
+    partition)              partition)              partition)
+        │                       │                       │
+        └───────────────────────┼───────────────────────┘
+                                ▼
+                     Reviewer / main integration
+                     (hubs + cross-partition contracts)
+                                │
+                     optional fusion_consult
+                     (OpenFusion / OpenRouter panel)
+```
+
+**Main owns:** planning, ambiguity, risky edits, hubs, final answer.  
+**Sidekicks own:** bounded investigation inside a partition.  
+**Reviewer owns:** reconciling reports before integration.
+
+Protocol details: [plugins/fusion-sidekick/skills/fusion-sidekick/references/protocol.md](plugins/fusion-sidekick/skills/fusion-sidekick/references/protocol.md) · [graph-partitioning.md](plugins/fusion-sidekick/skills/fusion-sidekick/references/graph-partitioning.md)
+
+---
+
+## Project Structure
+
+```text
+.
+├── LICENSE
+├── README.md
+├── .github/workflows/ci.yml
+├── docs/
+│   ├── access-verification.md
+│   ├── estimated-key-results.md
+│   ├── quality-slice-results.md
+│   ├── validation-results.md
+│   └── verification-plan.md
+├── plugins/fusion-sidekick/
+│   ├── .claude-plugin/plugin.json
+│   ├── .codex-plugin/plugin.json
+│   ├── .mcp.json
+│   ├── agents/fusion-sidekick.md
+│   ├── mcp/fusion_sidekick_server.py
+│   └── skills/fusion-sidekick/
+│       ├── SKILL.md
+│       ├── agents/openai.yaml
+│       └── references/
+├── scripts/validate_access.py
+└── tests/test_mcp_server.py
+```
+
+---
+
+## Validation
 
 ```bash
 python3 -m unittest discover -s tests
 python3 scripts/validate_access.py
 ```
 
-Expected current result:
+| Check | Result |
+| --- | ---: |
+| Unit tests | 4/4 |
+| Access score | 10/10 |
 
-- Unit tests: `4/4`
-- Access score: `10/10`
+CI runs the same checks on every push/PR ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
-GitHub Actions runs the same checks on every push/PR via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
-
-Optional Codex-local validators:
+Optional Codex validators:
 
 ```bash
 python3 "$CODEX_HOME/skills/.system/skill-creator/scripts/quick_validate.py" plugins/fusion-sidekick/skills/fusion-sidekick
 python3 "$CODEX_HOME/skills/.system/plugin-creator/scripts/validate_plugin.py" plugins/fusion-sidekick
 ```
 
-Latest validation details are in [docs/validation-results.md](docs/validation-results.md).
+Details: [docs/validation-results.md](docs/validation-results.md) · [docs/access-verification.md](docs/access-verification.md)
 
-## Push To GitHub
-
-```bash
-git add .
-git commit -m "Initial Fusion Sidekick skill, MCP server, and plugin package"
-gh repo create fusion --public --source=. --remote=origin --push
-```
-
-Or create the empty GitHub repo first, then:
-
-```bash
-git remote add origin git@github.com:Irona-ai/fusion.git
-git add .
-git commit -m "Initial Fusion Sidekick skill, MCP server, and plugin package"
-git push -u origin main
-```
+---
 
 ## Evaluation Status
 
-The package access path is validated. Accuracy improvement is not yet proven.
+The **access path is validated**. Accuracy improvement for the Fusion graph-sidekick variant is **not yet proven**.
 
-The first local quality slice on DevEval `ArXiv_digest` was negative for naive sidekick delegation:
+First local quality slice on DevEval `ArXiv_digest` (naive sidekick, no partitioning):
 
-- Solo `claude-sonnet-4-6`: `34/38` tests, `$0.257633`, `81.4s`
-- `claude-sonnet-4-6` plus `claude-haiku-4-5` sidekick: `31/38` tests, `$0.350880`, `140.2s`
+| Variant | Tests | Cost | Duration |
+| --- | ---: | ---: | ---: |
+| Solo `claude-sonnet-4-6` | 34/38 | $0.257633 | 81.4s |
+| + `claude-haiku-4-5` sidekick | 31/38 | $0.350880 | 140.2s |
 
-That result is why the repo now includes `fusion_partition_plan`: the next real benchmark should test graph partitions, hub isolation, dependency waves, and reviewer integration rather than simply adding more sidekicks.
-
-See:
+That negative signal is why `fusion_partition_plan` exists. The next serious run should use graph partitions, hub isolation, dependency waves, and a reviewer — recommended: **Opus 4.8** main/reviewer with **Sonnet 4.6** partition sidekicks on DevEval (10) then CodeProjectEval (18).
 
 - [docs/quality-slice-results.md](docs/quality-slice-results.md)
 - [docs/estimated-key-results.md](docs/estimated-key-results.md)
 - [docs/verification-plan.md](docs/verification-plan.md)
 
+---
+
 ## Claim Boundary
 
-Allowed today:
+**Allowed today**
 
-> Fusion Sidekick exposes a harness-agnostic graph-partitioned multi-sidekick workflow as Skill/MCP/plugin surfaces for Codex and Claude Code, and local access checks pass.
+> Fusion Sidekick exposes a harness-agnostic graph-partitioned multi-sidekick workflow as Skill / MCP / plugin surfaces for Codex and Claude Code, and local access checks pass.
 
-Not claimed yet:
+**Not claimed yet**
 
 > Fusion Sidekick improves DevEval or CodeProjectEval accuracy.
 
-That requires completed benchmark runs using the new `fusion_partition_plan` workflow.
+That requires completed benchmark runs using the `fusion_partition_plan` workflow. The Key Results pass-rate / speedup / cost table above reports published **Co-Coder** cohesion-aware partitioning results, which this package is designed to operationalize inside Fusion-style main + sidekick harnesses.
