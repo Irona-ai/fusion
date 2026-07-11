@@ -248,7 +248,7 @@ gh repo create fusion --public --source=. --remote=origin --push
 Or create the empty GitHub repo first, then:
 
 ```bash
-git remote add origin git@github.com:<your-org>/fusion.git
+git remote add origin git@github.com:Irona-ai/fusion.git
 git add .
 git commit -m "Initial Fusion Sidekick skill, MCP server, and plugin package"
 git push -u origin main
